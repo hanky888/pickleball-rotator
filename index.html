@@ -25,7 +25,7 @@
 <body>
 
 <div class="container">
-    <h1>🏓 匹克球雙打輪替器</h1>
+    <h1> 🏓Pickleball Rotator</h1>
     
     <div class="input-group">
         <input type="text" id="playerName" placeholder="輸入球友名字..." onkeydown="if(event.key==='Enter') addPlayer()">
@@ -145,7 +145,7 @@
         saveToStorage();
 
         // 5. 渲染到網頁畫面上
-        document.getElementById('teamA').innerHTML = `🔵 隊庫 A：${displayNames[0]} & ${displayNames[1]}`;
+        document.getElementById('teamA').innerHTML = `🔵 隊伍 A：${displayNames[0]} & ${displayNames[1]}`;
         document.getElementById('teamB').innerHTML = `🔴 隊伍 B：${displayNames[2]} & ${displayNames[3]}`;
         
         let resting = players.filter(p => !nextPlayers.includes(p));
