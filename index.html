@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>匹克球雙打自動輪替器</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f5f5f7; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #1d1d1f; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+        button { padding: 10px 16px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        .btn-add { background-color: #0071e3; color: white; }
+        .btn-next { background-color: #34c759; color: white; width: 100%; font-size: 18px; padding: 14px; margin-top: 10px; }
+        .btn-clear { background-color: #ff3b30; color: white; width: 100%; margin-top: 20px; opacity: 0.7; }
+        .player-tag { display: inline-block; background: #e5e5ea; padding: 6px 12px; border-radius: 20px; margin: 4px; font-size: 14px; }
+        .player-tag button { background: none; border: none; color: #ff3b30; padding: 0 0 0 6px; font-size: 14px; cursor: pointer; }
+        .match-box { background: #f2f2f7; border-radius: 8px; padding: 15px; margin-top: 20px; border-left: 5px solid #34c759; }
+        .team { font-size: 18px; font-weight: bold; margin: 10px 0; }
+        .resting { color: #8e8e93; font-size: 14px; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
+        .streak { color: #ff9500; font-size: 12px; font-weight: normal; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏓 匹克球雙打輪替器</h1>
+    
+    <div class="input-group">
+        <input type="text" id="playerName" placeholder="輸入球友名字..." onkeydown="if(event.key==='Enter') addPlayer()">
+        <button class="btn-add" onclick="addPlayer()">加入</button>
+    </div>
+
+    <h3>目前球友 (<span id="playerCount">0</span>人):</h3>
+    <div id="playerList"></div>
+
+    <button class="btn-next" onclick="generateNextMatch()">🎲 排定下一場組合</button>
+
+    <div id="matchResult" style="display: none;">
+        <div class="match-box">
+            <h2>🔥 下一場對戰 🏓</h2>
+            <div class="team" id="teamA">🔵 隊伍 A：-- & --</div>
+            <div style="text-align: center; font-weight: bold; color: #8e8e93;">VS</div>
+            <div class="team" id="teamB">🔴 隊伍 B：-- & --</div>
+            <div class="resting" id="restingPlayers">☕ 本場休息：--</div>
+        </div>
+    </div>
+
+    <button class="btn-clear" onclick="clearAll()">重設全部資料</button>
+</div>
+
+<script>
+    // 從 LocalStorage 讀取先前紀錄，若無則初始化
+    let players = JSON.parse(localStorage.getItem('pb_players')) || [];
+    let queue = JSON.parse(localStorage.getItem('pb_queue')) || [];
+    let lastOnCourt = JSON.parse(localStorage.getItem('pb_lastOnCourt')) || [];
+
+    // 初始化網頁畫面
+    updatePlayerDOM();
+
+    function saveToStorage() {
+        localStorage.setItem('pb_players', JSON.stringify(players));
+        localStorage.setItem('pb_queue', JSON.stringify(queue));
+        localStorage.setItem('pb_lastOnCourt', JSON.stringify(lastOnCourt));
+    }
+
+    function addPlayer() {
+        const input = document.getElementById('playerName');
+        const name = input.value.trim();
+        if (!name) return;
+        if (players.includes(name)) { alert('名字重複囉！'); return; }
+
+        players.push(name);
+        queue.push(name); // 新加入的人先放到排隊末端
+        input.value = '';
+        saveToStorage();
+        updatePlayerDOM();
+    }
+
+    function removePlayer(name) {
+        players = players.filter(p => p !== name);
+        queue = queue.filter(p => p !== name);
+        lastOnCourt = lastOnCourt.filter(p => p !== name);
+        saveToStorage();
+        updatePlayerDOM();
+    }
+
+    function updatePlayerDOM() {
+        document.getElementById('playerCount').innerText = players.length;
+        const listDiv = document.getElementById('playerList');
+        listDiv.innerHTML = '';
+        players.forEach(p => {
+            listDiv.innerHTML += `<span class="player-tag">${p}<button onclick="removePlayer('${p}')">×</button></span>`;
+        });
+    }
+
+    function generateNextMatch() {
+        if (players.length < 4) {
+            alert('至少需要 4 個人才能進行雙打球局喔！');
+            return;
+        }
+
+        let nextPlayers = [];
+
+        // 1. 優先從排隊隊列（場下休息最久的人）抓人
+        while (queue.length > 0 && nextPlayers.length < 4) {
+            nextPlayers.push(queue.shift());
+        }
+
+        // 2. 如果場下的人不夠（例如7人局，場下只有3人），從剛打完的人裡面隨機補
+        if (nextPlayers.length < 4) {
+            let needed = 4 - nextPlayers.length;
+            // 找出上一場有打、且這次還沒被選上的人
+            let availableToPool = lastOnCourt.filter(p => !nextPlayers.includes(p));
+            
+            // 安全防護：如果上一場資料不全，就從所有人裡面找還沒上場的人
+            if (availableToPool.length < needed) {
+                availableToPool = players.filter(p => !nextPlayers.includes(p));
+            }
+
+            // 隨機抽籤補齊人數
+            let shuffledPool = availableToPool.sort(() => 0.5 - Math.random());
+            let chosenToStay = shuffledPool.slice(0, needed);
+            nextPlayers = nextPlayers.concat(chosenToStay);
+        }
+
+        // 3. 更新排隊隊列：上一場打完、且這一場被換下來休息的人，依序放回隊列末端
+        lastOnCourt.forEach(p => {
+            if (!nextPlayers.includes(p) && !queue.includes(p) && players.includes(p)) {
+                queue.push(p);
+            }
+        });
+
+        // 4. 把選出来的 4 個人隨機打散分隊
+        let finalFour = [...nextPlayers].sort(() => 0.5 - Math.random());
+        
+        // 標記誰是「連打（上一場也在場上）」
+        let displayNames = finalFour.map(p => {
+            return lastOnCourt.includes(p) ? `${p} <span class="streak">(連打)</span>` : p;
+        });
+
+        // 紀錄這場上場的人，留給下一場判斷
+        lastOnCourt = [...nextPlayers];
+        saveToStorage();
+
+        // 5. 渲染到網頁畫面上
+        document.getElementById('teamA').innerHTML = `🔵 隊庫 A：${displayNames[0]} & ${displayNames[1]}`;
+        document.getElementById('teamB').innerHTML = `🔴 隊伍 B：${displayNames[2]} & ${displayNames[3]}`;
+        
+        let resting = players.filter(p => !nextPlayers.includes(p));
+        document.getElementById('restingPlayers').innerText = `☕ 本場休息：${resting.length > 0 ? resting.join(', ') : '無'}`;
+        document.getElementById('matchResult').style.display = 'block';
+    }
+
+    function clearAll() {
+        if (confirm('確定要清空所有球友與對戰紀錄嗎？')) {
+            localStorage.clear();
+            players = []; queue = []; lastOnCourt = [];
+            updatePlayerDOM();
+            document.getElementById('matchResult').style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
