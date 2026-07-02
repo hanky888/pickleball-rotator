@@ -1,125 +1,341 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>匹克球雙打自動輪替器</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #333;
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-            background-image: linear-gradient(rgba(10, 30, 20, 0.55), rgba(10, 30, 20, 0.55)), url("https://images.pexels.com/photos/17299528/pexels-photo-17299528.jpeg?cs=srgb&dl=pexels-mason-tuttle-612393380-17299528.jpg&fm=jpg");
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            box-sizing: border-box;
-        }
-        .container {
-            max-width: 500px;
-            margin: 0 auto;
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(10px);
-            padding: 24px;
-            border-radius: 18px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-        }
-        h1, h2 { text-align: center; color: #1d1d1f; }
-        h1 { letter-spacing: 0.5px; }
-        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
-        input {
-            flex: 1;
-            padding: 10px 14px;
-            border: 1px solid #d8dce1;
-            border-radius: 8px;
-            font-size: 16px;
-            background: #f7f8fa;
-        }
-        input:focus { outline: none; border-color: #6c5ce7; box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15); }
-        button {
-            padding: 10px 18px;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-        }
-        button:hover { transform: translateY(-1px); }
-        button:active { transform: translateY(0); }
-        .btn-add {
-            background: linear-gradient(135deg, #6c5ce7, #341f97);
-            color: white;
-            box-shadow: 0 4px 10px rgba(108, 92, 231, 0.35);
-        }
-        .btn-next {
-            background: linear-gradient(135deg, #ff9f43, #ee5a24);
-            color: white;
-            width: 100%;
-            font-size: 18px;
-            padding: 14px;
-            margin-top: 10px;
-            box-shadow: 0 6px 16px rgba(238, 90, 36, 0.35);
-        }
-        .btn-clear {
-            background: transparent;
-            color: #ff3b30;
-            border: 1px solid rgba(255, 59, 48, 0.4);
-            width: 100%;
-            margin-top: 20px;
-        }
-        .btn-clear:hover { background: rgba(255, 59, 48, 0.08); }
-        .player-tag {
-            display: inline-block;
-            background: #eef1ff;
-            color: #341f97;
-            padding: 6px 12px;
-            border-radius: 20px;
-            margin: 4px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        .player-tag button { background: none; border: none; color: #ff3b30; padding: 0 0 0 6px; font-size: 14px; cursor: pointer; }
-        .match-box {
-            background: linear-gradient(135deg, #f7f8fa, #eef1ff);
-            border-radius: 12px;
-            padding: 18px;
-            margin-top: 20px;
-            border-left: 5px solid #ee5a24;
-        }
-        .team { font-size: 18px; font-weight: bold; margin: 10px 0; }
-        .resting { color: #8e8e93; font-size: 14px; margin-top: 10px; border-top: 1px dashed #d8dce1; padding-top: 10px; }
-        .streak { color: #ee5a24; font-size: 12px; font-weight: normal; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>匹克球雙打自動輪替器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --court-blue: #14548F;
+        --court-blue-dark: #0B3A64;
+        --surround-green: #1F8A55;
+        --paper: #F6F8F7;
+        --optic-yellow: #E8FF3D;
+        --optic-yellow-dark: #C7D91C;
+        --paddle-coral: #FF5B54;
+        --paddle-coral-dark: #C23B35;
+        --ink: #0C2233;
+        --ink-soft: #52697A;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+        color: var(--ink);
+        margin: 0;
+        padding: 28px 16px;
+        min-height: 100vh;
+        background-color: var(--court-blue-dark);
+        background-image:
+            radial-gradient(circle at 8% 92%, rgba(232,255,61,0.10) 0, transparent 45%),
+            repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 90px),
+            linear-gradient(180deg, var(--surround-green) 0%, var(--surround-green) 5%, transparent 5%, transparent 95%, var(--surround-green) 95%, var(--surround-green) 100%),
+            linear-gradient(155deg, var(--court-blue) 0%, var(--court-blue-dark) 75%);
+        background-attachment: fixed;
+        background-size: cover;
+    }
+
+    .container {
+        max-width: 480px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 22px;
+        box-shadow: 0 24px 50px rgba(4, 20, 33, 0.45);
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    /* ---- header: net-tape strip ---- */
+    .app-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 22px 24px 20px;
+        background:
+            repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0 3px, transparent 3px 9px),
+            linear-gradient(135deg, var(--court-blue), var(--court-blue-dark));
+        color: #fff;
+    }
+    .app-header h1 {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 30px;
+        letter-spacing: 1.5px;
+        margin: 0;
+        line-height: 1;
+    }
+    .app-header p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: rgba(255,255,255,0.78);
+        letter-spacing: 0.3px;
+    }
+
+    .body-pad { padding: 22px 24px 24px; }
+
+    .eyebrow {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+    }
+    .eyebrow .count {
+        font-family: 'Space Mono', monospace;
+        background: var(--ink);
+        color: var(--optic-yellow);
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 20px;
+        letter-spacing: 0;
+    }
+
+    .input-group { display: flex; gap: 8px; margin-bottom: 18px; }
+    input {
+        flex: 1;
+        padding: 12px 14px;
+        border: 1.5px solid #E1E7EA;
+        border-radius: 10px;
+        font-size: 15px;
+        font-family: inherit;
+        background: var(--paper);
+        color: var(--ink);
+    }
+    input:focus { outline: none; border-color: var(--court-blue); box-shadow: 0 0 0 3px rgba(20, 84, 143, 0.15); }
+
+    button { font-family: inherit; cursor: pointer; border: none; }
+
+    .btn-add {
+        padding: 0 20px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        background: var(--court-blue);
+        color: #fff;
+        transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-add:hover { background: var(--court-blue-dark); transform: translateY(-1px); }
+    .btn-add:active { transform: translateY(0); }
+
+    #playerList { min-height: 8px; margin-bottom: 4px; }
+    .player-tag {
+        display: inline-flex;
+        align-items: center;
+        background: var(--paper);
+        border: 1.5px solid #E1E7EA;
+        color: var(--ink);
+        padding: 6px 6px 6px 10px;
+        border-radius: 999px;
+        margin: 0 6px 8px 0;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .player-tag::before {
+        content: '';
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--optic-yellow);
+        border: 1px solid var(--optic-yellow-dark);
+        margin-right: 7px;
+        flex-shrink: 0;
+    }
+    .player-tag button {
+        background: rgba(255, 91, 84, 0.12);
+        color: var(--paddle-coral-dark);
+        width: 18px; height: 18px;
+        border-radius: 50%;
+        font-size: 13px;
+        line-height: 1;
+        margin-left: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+    .player-tag button:hover { background: rgba(255, 91, 84, 0.25); }
+
+    .empty-hint {
+        font-size: 13px;
+        color: var(--ink-soft);
+        font-style: normal;
+        padding: 6px 0 2px;
+    }
+
+    /* ---- serve button: textured like a pickleball ---- */
+    .btn-next {
+        width: 100%;
+        margin-top: 6px;
+        padding: 16px;
+        border-radius: 999px;
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--ink);
+        background-color: var(--optic-yellow);
+        background-image: radial-gradient(circle, rgba(12,34,51,0.16) 1.6px, transparent 1.8px);
+        background-size: 13px 13px;
+        box-shadow: 0 8px 20px rgba(199, 217, 28, 0.55), inset 0 0 0 2px rgba(12,34,51,0.08);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        letter-spacing: 0.3px;
+    }
+    .btn-next:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(199, 217, 28, 0.6), inset 0 0 0 2px rgba(12,34,51,0.08); }
+    .btn-next:active { transform: translateY(0) scale(0.98); }
+    .btn-next.spin { animation: serve-spin 0.45s ease; }
+    @keyframes serve-spin { from { transform: rotate(0deg) scale(1.02); } to { transform: rotate(360deg) scale(1); } }
+
+    /* ---- match court box ---- */
+    .match-box { margin-top: 22px; }
+    .match-title {
+        text-align: center;
+        font-family: 'Bebas Neue', sans-serif;
+        letter-spacing: 1px;
+        font-size: 20px;
+        color: var(--ink);
+        margin: 0 0 12px;
+    }
+    .court {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: stretch;
+        gap: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1.5px solid #E1E7EA;
+    }
+    .team-panel {
+        padding: 16px 12px;
+        text-align: center;
+    }
+    .team-panel .team-label {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 13px;
+        letter-spacing: 1.5px;
+        margin-bottom: 6px;
+        display: block;
+    }
+    .team-panel .team-names {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.5;
+    }
+    .team-a { background: rgba(20, 84, 143, 0.07); }
+    .team-a .team-label { color: var(--court-blue); }
+    .team-b { background: rgba(255, 91, 84, 0.08); }
+    .team-b .team-label { color: var(--paddle-coral-dark); }
+    .streak {
+        display: inline-block;
+        margin-top: 2px;
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--surround-green);
+        background: rgba(31, 138, 85, 0.12);
+        padding: 1px 6px;
+        border-radius: 20px;
+        letter-spacing: 0.3px;
+    }
+    .net {
+        width: 14px;
+        background:
+            repeating-linear-gradient(to bottom, rgba(12,34,51,0.55) 0 6px, transparent 6px 11px);
+        position: relative;
+    }
+    .net::before, .net::after {
+        content: '';
+        position: absolute;
+        left: 0; right: 0;
+        height: 4px;
+        background: var(--ink);
+    }
+    .net::before { top: 0; }
+    .net::after { bottom: 0; }
+
+    .kitchen {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 2px dashed #D7DEE2;
+    }
+    .kitchen .eyebrow { margin-bottom: 6px; }
+    .kitchen .resting-text { font-size: 14px; color: var(--ink-soft); font-weight: 600; }
+
+    .btn-clear {
+        background: transparent;
+        color: var(--paddle-coral-dark);
+        border: 1.5px solid rgba(255, 91, 84, 0.35) !important;
+        width: 100%;
+        margin-top: 22px;
+        padding: 11px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .btn-clear:hover { background: rgba(255, 91, 84, 0.08); }
+
+    @media (max-width: 380px) {
+        .app-header h1 { font-size: 25px; }
+        .team-panel .team-names { font-size: 13.5px; }
+    }
+</style>
 </head>
 <body>
 
 <div class="container">
-    <h1> 🏓Pickleball Rotator</h1>
-    
-    <div class="input-group">
-        <input type="text" id="playerName" placeholder="輸入球友名字..." onkeydown="if(event.key==='Enter') addPlayer()">
-        <button class="btn-add" onclick="addPlayer()">加入</button>
-    </div>
 
-    <h3>目前球友 (<span id="playerCount">0</span>人):</h3>
-    <div id="playerList"></div>
-
-    <button class="btn-next" onclick="generateNextMatch()">🎲 排定下一場組合</button>
-
-    <div id="matchResult" style="display: none;">
-        <div class="match-box">
-            <h2>🔥 下一場對戰 🏓</h2>
-            <div class="team" id="teamA">🔵 隊伍 A：-- & --</div>
-            <div style="text-align: center; font-weight: bold; color: #8e8e93;">VS</div>
-            <div class="team" id="teamB">🔴 隊伍 B：-- & --</div>
-            <div class="resting" id="restingPlayers">☕ 本場休息：--</div>
+    <div class="app-header">
+        <svg width="42" height="42" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="2" width="24" height="29" rx="12" transform="rotate(-18 16 16)" fill="#FF5B54"/>
+            <rect x="14" y="26" width="6" height="13" rx="3" transform="rotate(-18 17 32)" fill="#0C2233"/>
+            <circle cx="34" cy="33" r="7.5" fill="#E8FF3D" stroke="#0C2233" stroke-width="1.5"/>
+            <circle cx="31.5" cy="30" r="1" fill="#0C2233"/>
+            <circle cx="37" cy="30.5" r="1" fill="#0C2233"/>
+            <circle cx="34" cy="35.5" r="1" fill="#0C2233"/>
+            <circle cx="30.5" cy="35" r="1" fill="#0C2233"/>
+        </svg>
+        <div>
+            <h1>PICKLEBALL ROTATOR</h1>
+            <p>雙打自動輪替系統</p>
         </div>
     </div>
 
-    <button class="btn-clear" onclick="clearAll()">重設全部資料</button>
+    <div class="body-pad">
+
+        <div class="input-group">
+            <input type="text" id="playerName" placeholder="輸入球友名字..." onkeydown="if(event.key==='Enter') addPlayer()">
+            <button class="btn-add" onclick="addPlayer()">加入</button>
+        </div>
+
+        <p class="eyebrow">球友名單 <span class="count" id="playerCount">00</span></p>
+        <div id="playerList"></div>
+
+        <button class="btn-next" onclick="generateNextMatch()">🎾 發球！排定下一場</button>
+
+        <div id="matchResult" class="match-box" style="display: none;">
+            <h2 class="match-title">下一場對戰</h2>
+            <div class="court">
+                <div class="team-panel team-a">
+                    <span class="team-label">TEAM A</span>
+                    <div class="team-names" id="teamA">-- & --</div>
+                </div>
+                <div class="net" aria-hidden="true"></div>
+                <div class="team-panel team-b">
+                    <span class="team-label">TEAM B</span>
+                    <div class="team-names" id="teamB">-- & --</div>
+                </div>
+            </div>
+            <div class="kitchen">
+                <p class="eyebrow">KITCHEN · 場邊待命</p>
+                <div class="resting-text" id="restingPlayers">☕ 本場休息：--</div>
+            </div>
+        </div>
+
+        <button class="btn-clear" onclick="clearAll()">重設全部資料</button>
+    </div>
 </div>
 
 <script>
@@ -159,8 +375,12 @@
     }
 
     function updatePlayerDOM() {
-        document.getElementById('playerCount').innerText = players.length;
+        document.getElementById('playerCount').innerText = String(players.length).padStart(2, '0');
         const listDiv = document.getElementById('playerList');
+        if (players.length === 0) {
+            listDiv.innerHTML = '<p class="empty-hint">還沒有球友，先加入名字開始排場吧！</p>';
+            return;
+        }
         listDiv.innerHTML = '';
         players.forEach(p => {
             listDiv.innerHTML += `<span class="player-tag">${p}<button onclick="removePlayer('${p}')">×</button></span>`;
@@ -185,7 +405,7 @@
             let needed = 4 - nextPlayers.length;
             // 找出上一場有打、且這次還沒被選上的人
             let availableToPool = lastOnCourt.filter(p => !nextPlayers.includes(p));
-            
+
             // 安全防護：如果上一場資料不全，就從所有人裡面找還沒上場的人
             if (availableToPool.length < needed) {
                 availableToPool = players.filter(p => !nextPlayers.includes(p));
@@ -206,10 +426,10 @@
 
         // 4. 把選出来的 4 個人隨機打散分隊
         let finalFour = [...nextPlayers].sort(() => 0.5 - Math.random());
-        
+
         // 標記誰是「連打（上一場也在場上）」
         let displayNames = finalFour.map(p => {
-            return lastOnCourt.includes(p) ? `${p} <span class="streak">(連打)</span>` : p;
+            return lastOnCourt.includes(p) ? `${p} <span class="streak">連打</span>` : p;
         });
 
         // 紀錄這場上場的人，留給下一場判斷
@@ -217,12 +437,17 @@
         saveToStorage();
 
         // 5. 渲染到網頁畫面上
-        document.getElementById('teamA').innerHTML = `🔵 隊伍 A：${displayNames[0]} & ${displayNames[1]}`;
-        document.getElementById('teamB').innerHTML = `🔴 隊伍 B：${displayNames[2]} & ${displayNames[3]}`;
-        
+        document.getElementById('teamA').innerHTML = `${displayNames[0]} &amp; ${displayNames[1]}`;
+        document.getElementById('teamB').innerHTML = `${displayNames[2]} &amp; ${displayNames[3]}`;
+
         let resting = players.filter(p => !nextPlayers.includes(p));
         document.getElementById('restingPlayers').innerText = `☕ 本場休息：${resting.length > 0 ? resting.join(', ') : '無'}`;
         document.getElementById('matchResult').style.display = 'block';
+
+        const btn = document.querySelector('.btn-next');
+        btn.classList.remove('spin');
+        void btn.offsetWidth; // restart animation
+        btn.classList.add('spin');
     }
 
     function clearAll() {
