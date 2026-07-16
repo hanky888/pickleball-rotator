@@ -3,11 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>匹克球雙打自動輪替器</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<title>匹克球雙打分隊器</title>
 <style>
+    /* 字型自行 host（fonts/ 資料夾），瀏覽器不會再連到 Google 的伺服器 */
+    @font-face {
+        font-family: 'Bebas Neue';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fonts/bebas-neue-v16-latin-400.woff2') format('woff2');
+    }
+    @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 500 800;
+        font-display: swap;
+        src: url('fonts/manrope-v20-latin-variable.woff2') format('woff2');
+    }
+    @font-face {
+        font-family: 'Space Mono';
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('fonts/space-mono-v17-latin-700.woff2') format('woff2');
+    }
+
     :root {
         --court-blue: #14548F;
         --court-blue-dark: #0B3A64;
@@ -299,7 +319,7 @@
         </svg>
         <div>
             <h1>PICKLEBALL ROTATOR</h1>
-            <p>雙打自動輪替系統</p>
+            <p>雙打分隊器</p>
         </div>
     </div>
 
