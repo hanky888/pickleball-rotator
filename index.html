@@ -189,6 +189,61 @@
         padding: 6px 0 2px;
     }
 
+    /* ---- fixed teams (lock two-person pairs) ---- */
+    .btn-lock {
+        width: 100%;
+        padding: 11px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        background: transparent;
+        color: var(--court-blue);
+        border: 1.5px solid rgba(20, 84, 143, 0.35) !important;
+    }
+    .btn-lock:hover:not(:disabled) { background: rgba(20, 84, 143, 0.08); }
+    .btn-lock:disabled { opacity: 0.4; cursor: not-allowed; }
+    .lock-hint {
+        font-size: 12px;
+        color: var(--ink-soft);
+        line-height: 1.5;
+        margin: 8px 0 18px;
+    }
+    #fixedTeamsDisplay { margin-bottom: 18px; }
+    .team-chip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        background: var(--paper);
+        border: 1.5px solid #E1E7EA;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .team-chip .team-chip-index {
+        font-family: 'Space Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--ink);
+        color: var(--optic-yellow);
+        padding: 2px 7px;
+        border-radius: 20px;
+        flex-shrink: 0;
+    }
+    .btn-unlock {
+        width: 100%;
+        padding: 10px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        background: transparent;
+        color: var(--ink-soft);
+        border: 1.5px dashed #C9D2D6 !important;
+        margin-top: 2px;
+    }
+    .btn-unlock:hover { background: rgba(12, 34, 51, 0.04); color: var(--ink); }
+
     /* ---- serve button: textured like a pickleball ---- */
     .btn-next {
         width: 100%;
@@ -333,6 +388,17 @@
         <p class="eyebrow">球友名單 <span class="count" id="playerCount">00</span></p>
         <div id="playerList"></div>
 
+        <div id="fixedTeamsControl">
+            <button class="btn-lock" id="btnLockTeams" onclick="lockTeams()">🔗 固定分組（雙人一隊）</button>
+            <p class="lock-hint" id="lockHint"></p>
+        </div>
+
+        <div id="fixedTeamsDisplay" style="display:none;">
+            <p class="eyebrow">固定隊伍 <span class="count" id="teamCount">00</span></p>
+            <div id="teamsList"></div>
+            <button class="btn-unlock" onclick="unlockTeams()">解除固定分組，改回個人輪替</button>
+        </div>
+
         <button class="btn-next" onclick="generateNextMatch()">🎾 發球！排定下一場</button>
 
         <div id="matchResult" class="match-box" style="display: none;">
@@ -364,6 +430,12 @@
     let queue = JSON.parse(localStorage.getItem('pb_queue')) || [];
     let lastOnCourt = JSON.parse(localStorage.getItem('pb_lastOnCourt')) || [];
 
+    // 固定分組模式：把球友兩兩配成固定隊伍後，只用網頁排「隊伍」上場順序
+    let teamsFixed = JSON.parse(localStorage.getItem('pb_teamsFixed')) || false;
+    let teams = JSON.parse(localStorage.getItem('pb_teams')) || []; // [{id, players:[a,b]}]
+    let teamQueue = JSON.parse(localStorage.getItem('pb_teamQueue')) || [];
+    let lastTeamsOnCourt = JSON.parse(localStorage.getItem('pb_lastTeamsOnCourt')) || [];
+
     // 初始化網頁畫面
     updatePlayerDOM();
 
@@ -371,6 +443,10 @@
         localStorage.setItem('pb_players', JSON.stringify(players));
         localStorage.setItem('pb_queue', JSON.stringify(queue));
         localStorage.setItem('pb_lastOnCourt', JSON.stringify(lastOnCourt));
+        localStorage.setItem('pb_teamsFixed', JSON.stringify(teamsFixed));
+        localStorage.setItem('pb_teams', JSON.stringify(teams));
+        localStorage.setItem('pb_teamQueue', JSON.stringify(teamQueue));
+        localStorage.setItem('pb_lastTeamsOnCourt', JSON.stringify(lastTeamsOnCourt));
     }
 
     function addPlayer() {
@@ -378,6 +454,8 @@
         const name = input.value.trim();
         if (!name) return;
         if (players.includes(name)) { alert('名字重複囉！'); return; }
+
+        if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
 
         players.push(name);
         queue.push(name); // 新加入的人先放到排隊末端
@@ -387,6 +465,8 @@
     }
 
     function removePlayer(name) {
+        if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
+
         players = players.filter(p => p !== name);
         queue = queue.filter(p => p !== name);
         lastOnCourt = lastOnCourt.filter(p => p !== name);
@@ -399,15 +479,87 @@
         const listDiv = document.getElementById('playerList');
         if (players.length === 0) {
             listDiv.innerHTML = '<p class="empty-hint">還沒有球友，先加入名字開始排場吧！</p>';
+        } else {
+            listDiv.innerHTML = '';
+            players.forEach(p => {
+                listDiv.innerHTML += `<span class="player-tag">${p}<button onclick="removePlayer('${p}')">×</button></span>`;
+            });
+        }
+        renderTeamsSection();
+    }
+
+    function renderTeamsSection() {
+        const lockBox = document.getElementById('fixedTeamsControl');
+        const displayBox = document.getElementById('fixedTeamsDisplay');
+
+        if (teamsFixed) {
+            lockBox.style.display = 'none';
+            displayBox.style.display = 'block';
+            document.getElementById('teamCount').innerText = String(teams.length).padStart(2, '0');
+            const listDiv = document.getElementById('teamsList');
+            listDiv.innerHTML = '';
+            teams.forEach((t, idx) => {
+                listDiv.innerHTML += `<div class="team-chip"><span class="team-chip-index">隊 ${idx + 1}</span>${t.players[0]} &amp; ${t.players[1]}</div>`;
+            });
             return;
         }
-        listDiv.innerHTML = '';
-        players.forEach(p => {
-            listDiv.innerHTML += `<span class="player-tag">${p}<button onclick="removePlayer('${p}')">×</button></span>`;
-        });
+
+        displayBox.style.display = 'none';
+        lockBox.style.display = 'block';
+        const btn = document.getElementById('btnLockTeams');
+        const hint = document.getElementById('lockHint');
+        const eligible = players.length >= 4 && players.length % 2 === 0;
+        btn.disabled = !eligible;
+        if (players.length === 0) {
+            hint.textContent = '';
+        } else if (!eligible) {
+            hint.textContent = `人數需為偶數且至少 4 人才能固定分組（目前 ${players.length} 人）`;
+        } else {
+            hint.textContent = '固定後會隨機配成雙人隊伍，之後每次都照這個組合上場，網頁只負責排順序';
+        }
+    }
+
+    function lockTeams() {
+        if (players.length < 4 || players.length % 2 !== 0) {
+            alert('人數需為偶數且至少 4 人，才能固定分組喔！');
+            return;
+        }
+
+        const shuffled = [...players].sort(() => 0.5 - Math.random());
+        teams = [];
+        for (let i = 0; i < shuffled.length; i += 2) {
+            teams.push({ id: i / 2, players: [shuffled[i], shuffled[i + 1]] });
+        }
+        teamQueue = teams.map(t => t.id).sort(() => 0.5 - Math.random());
+        lastTeamsOnCourt = [];
+        teamsFixed = true;
+
+        document.getElementById('matchResult').style.display = 'none';
+        saveToStorage();
+        updatePlayerDOM();
+    }
+
+    function unlockTeams() {
+        if (!confirm('確定要解除固定分組，改回個人隨機輪替嗎？')) return;
+        resetTeamsState();
+        saveToStorage();
+        updatePlayerDOM();
+    }
+
+    function resetTeamsState() {
+        teamsFixed = false;
+        teams = [];
+        teamQueue = [];
+        lastTeamsOnCourt = [];
+        document.getElementById('matchResult').style.display = 'none';
     }
 
     function generateNextMatch() {
+        if (teamsFixed) {
+            generateNextTeamMatch();
+            return;
+        }
+
         if (players.length < 4) {
             alert('至少需要 4 個人才能進行雙打球局喔！');
             return;
@@ -464,6 +616,71 @@
         document.getElementById('restingPlayers').innerText = `☕ 本場休息：${resting.length > 0 ? resting.join(', ') : '無'}`;
         document.getElementById('matchResult').style.display = 'block';
 
+        playServeAnimation();
+    }
+
+    function generateNextTeamMatch() {
+        if (teams.length < 2) {
+            alert('至少需要 2 支固定隊伍才能對戰喔！');
+            return;
+        }
+
+        let nextTeamIds = [];
+
+        // 1. 優先從隊伍排隊隊列（休息最久的隊伍）抓隊伍
+        while (teamQueue.length > 0 && nextTeamIds.length < 2) {
+            nextTeamIds.push(teamQueue.shift());
+        }
+
+        // 2. 隊伍數只有 2～3 支時，場下的隊伍不夠，從上一場打完的隊伍裡隨機補
+        if (nextTeamIds.length < 2) {
+            let needed = 2 - nextTeamIds.length;
+            let availableToPool = lastTeamsOnCourt.filter(id => !nextTeamIds.includes(id));
+
+            if (availableToPool.length < needed) {
+                availableToPool = teams.map(t => t.id).filter(id => !nextTeamIds.includes(id));
+            }
+
+            let shuffledPool = availableToPool.sort(() => 0.5 - Math.random());
+            nextTeamIds = nextTeamIds.concat(shuffledPool.slice(0, needed));
+        }
+
+        // 3. 更新隊伍排隊隊列：上一場打完、這一場被換下來休息的隊伍，依序放回隊列末端
+        lastTeamsOnCourt.forEach(id => {
+            if (!nextTeamIds.includes(id) && !teamQueue.includes(id)) {
+                teamQueue.push(id);
+            }
+        });
+
+        // 4. 決定場上兩支隊伍的左右邊
+        let finalTwo = [...nextTeamIds].sort(() => 0.5 - Math.random());
+        const findTeam = id => teams.find(t => t.id === id);
+
+        let displayNames = finalTwo.map(id => {
+            const t = findTeam(id);
+            const label = `${t.players[0]} &amp; ${t.players[1]}`;
+            return lastTeamsOnCourt.includes(id) ? `${label} <span class="streak">連打</span>` : label;
+        });
+
+        // 紀錄這場上場的隊伍，留給下一場判斷
+        lastTeamsOnCourt = [...nextTeamIds];
+        saveToStorage();
+
+        // 5. 渲染到網頁畫面上
+        document.getElementById('teamA').innerHTML = displayNames[0];
+        document.getElementById('teamB').innerHTML = displayNames[1];
+
+        let restingTeams = teams.filter(t => !nextTeamIds.includes(t.id));
+        const restingText = restingTeams.length > 0
+            ? restingTeams.map(t => `${t.players[0]} & ${t.players[1]}`).join('、')
+            : '無';
+        document.getElementById('restingPlayers').innerText = `☕ 本場休息：${restingText}`;
+        document.getElementById('matchResult').style.display = 'block';
+
+        playServeAnimation();
+    }
+
+    function playServeAnimation() {
         const btn = document.querySelector('.btn-next');
         btn.classList.remove('spin');
         void btn.offsetWidth; // restart animation
@@ -474,6 +691,7 @@
         if (confirm('確定要清空所有球友與對戰紀錄嗎？')) {
             localStorage.clear();
             players = []; queue = []; lastOnCourt = [];
+            teamsFixed = false; teams = []; teamQueue = []; lastTeamsOnCourt = [];
             updatePlayerDOM();
             document.getElementById('matchResult').style.display = 'none';
         }
