@@ -190,6 +190,7 @@
     }
 
     /* ---- fixed teams (lock two-person pairs) ---- */
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-lock {
         width: 100%;
         padding: 11px;
@@ -201,27 +202,27 @@
         border: 1.5px solid rgba(20, 84, 143, 0.35) !important;
     }
     .btn-lock:hover:not(:disabled) { background: rgba(20, 84, 143, 0.08); }
-    .btn-lock:disabled { opacity: 0.4; cursor: not-allowed; }
     .lock-hint {
         font-size: 12px;
         color: var(--ink-soft);
         line-height: 1.5;
         margin: 8px 0 18px;
     }
-    #fixedTeamsDisplay { margin-bottom: 18px; }
+    #fixedTeamsDisplay, #pairingBuilder { margin-bottom: 18px; }
     .team-chip {
         display: flex;
         align-items: center;
-        gap: 9px;
+        justify-content: space-between;
         background: var(--paper);
         border: 1.5px solid #E1E7EA;
         border-radius: 10px;
-        padding: 8px 12px;
+        padding: 8px 8px 8px 12px;
         margin-bottom: 8px;
         font-size: 14px;
         font-weight: 700;
     }
-    .team-chip .team-chip-index {
+    .team-chip-label { display: flex; align-items: center; gap: 9px; }
+    .team-chip-index {
         font-family: 'Space Mono', monospace;
         font-size: 11px;
         font-weight: 700;
@@ -231,6 +232,21 @@
         border-radius: 20px;
         flex-shrink: 0;
     }
+    .team-chip button {
+        background: rgba(255, 91, 84, 0.12);
+        color: var(--paddle-coral-dark);
+        width: 20px; height: 20px;
+        border-radius: 50%;
+        font-size: 13px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+        margin-left: 8px;
+    }
+    .team-chip button:hover { background: rgba(255, 91, 84, 0.25); }
     .btn-unlock {
         width: 100%;
         padding: 10px;
@@ -243,6 +259,50 @@
         margin-top: 2px;
     }
     .btn-unlock:hover { background: rgba(12, 34, 51, 0.04); color: var(--ink); }
+
+    /* ---- pairing builder: click two players to pair them up ---- */
+    .pairing-chip {
+        display: inline-flex;
+        align-items: center;
+        background: var(--paper);
+        border: 1.5px solid #E1E7EA;
+        color: var(--ink);
+        padding: 7px 14px;
+        border-radius: 999px;
+        margin: 0 6px 8px 0;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .pairing-chip:hover { border-color: var(--court-blue); }
+    .pairing-chip.selected {
+        background: var(--court-blue);
+        border-color: var(--court-blue) !important;
+        color: #fff;
+        box-shadow: 0 0 0 3px rgba(20, 84, 143, 0.18);
+    }
+    .pairing-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-confirm-pairing {
+        flex: 1;
+        padding: 11px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        background: var(--court-blue);
+        color: #fff;
+    }
+    .btn-confirm-pairing:hover:not(:disabled) { background: var(--court-blue-dark); }
+    .btn-cancel-pairing {
+        padding: 11px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        background: transparent;
+        color: var(--ink-soft);
+        border: 1.5px solid #E1E7EA !important;
+    }
+    .btn-cancel-pairing:hover { background: rgba(12, 34, 51, 0.04); }
 
     /* ---- serve button: textured like a pickleball ---- */
     .btn-next {
@@ -389,8 +449,18 @@
         <div id="playerList"></div>
 
         <div id="fixedTeamsControl">
-            <button class="btn-lock" id="btnLockTeams" onclick="lockTeams()">🔗 固定分組（雙人一隊）</button>
+            <button class="btn-lock" id="btnLockTeams" onclick="startPairing()">✏️ 自訂固定分組（點選配對）</button>
             <p class="lock-hint" id="lockHint"></p>
+        </div>
+
+        <div id="pairingBuilder" style="display:none;">
+            <p class="eyebrow">點兩位球友配成一隊</p>
+            <div id="pairingFormed"></div>
+            <div id="pairingPool"></div>
+            <div class="pairing-actions">
+                <button class="btn-confirm-pairing" id="btnConfirmPairing" onclick="confirmPairing()" disabled>✅ 確認鎖定分組</button>
+                <button class="btn-cancel-pairing" onclick="cancelPairing()">取消</button>
+            </div>
         </div>
 
         <div id="fixedTeamsDisplay" style="display:none;">
@@ -433,8 +503,16 @@
     // 固定分組模式：把球友兩兩配成固定隊伍後，只用網頁排「隊伍」上場順序
     let teamsFixed = JSON.parse(localStorage.getItem('pb_teamsFixed')) || false;
     let teams = JSON.parse(localStorage.getItem('pb_teams')) || []; // [{id, players:[a,b]}]
-    let teamQueue = JSON.parse(localStorage.getItem('pb_teamQueue')) || [];
+    let teamSchedule = JSON.parse(localStorage.getItem('pb_teamSchedule')) || []; // [[idA, idB], ...] 循環賽對戰表
+    let teamScheduleIndex = JSON.parse(localStorage.getItem('pb_teamScheduleIndex'));
+    if (typeof teamScheduleIndex !== 'number') teamScheduleIndex = -1;
     let lastTeamsOnCourt = JSON.parse(localStorage.getItem('pb_lastTeamsOnCourt')) || [];
+
+    // 自訂配對介面的暫存狀態（尚未鎖定前）
+    let pairingMode = false;
+    let pairingPool = [];
+    let pairingTeams = [];
+    let pairingSelected = null;
 
     // 初始化網頁畫面
     updatePlayerDOM();
@@ -445,7 +523,8 @@
         localStorage.setItem('pb_lastOnCourt', JSON.stringify(lastOnCourt));
         localStorage.setItem('pb_teamsFixed', JSON.stringify(teamsFixed));
         localStorage.setItem('pb_teams', JSON.stringify(teams));
-        localStorage.setItem('pb_teamQueue', JSON.stringify(teamQueue));
+        localStorage.setItem('pb_teamSchedule', JSON.stringify(teamSchedule));
+        localStorage.setItem('pb_teamScheduleIndex', JSON.stringify(teamScheduleIndex));
         localStorage.setItem('pb_lastTeamsOnCourt', JSON.stringify(lastTeamsOnCourt));
     }
 
@@ -456,6 +535,7 @@
         if (players.includes(name)) { alert('名字重複囉！'); return; }
 
         if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
+        if (pairingMode) { cancelPairing(); alert('球友名單異動，已取消目前的配對操作。'); }
 
         players.push(name);
         queue.push(name); // 新加入的人先放到排隊末端
@@ -466,6 +546,7 @@
 
     function removePlayer(name) {
         if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
+        if (pairingMode) { cancelPairing(); alert('球友名單異動，已取消目前的配對操作。'); }
 
         players = players.filter(p => p !== name);
         queue = queue.filter(p => p !== name);
@@ -499,13 +580,13 @@
             const listDiv = document.getElementById('teamsList');
             listDiv.innerHTML = '';
             teams.forEach((t, idx) => {
-                listDiv.innerHTML += `<div class="team-chip"><span class="team-chip-index">隊 ${idx + 1}</span>${t.players[0]} &amp; ${t.players[1]}</div>`;
+                listDiv.innerHTML += `<div class="team-chip"><span class="team-chip-label"><span class="team-chip-index">隊 ${idx + 1}</span>${t.players[0]} &amp; ${t.players[1]}</span></div>`;
             });
             return;
         }
 
         displayBox.style.display = 'none';
-        lockBox.style.display = 'block';
+        if (!pairingMode) lockBox.style.display = 'block';
         const btn = document.getElementById('btnLockTeams');
         const hint = document.getElementById('lockHint');
         const eligible = players.length >= 4 && players.length % 2 === 0;
@@ -515,28 +596,122 @@
         } else if (!eligible) {
             hint.textContent = `人數需為偶數且至少 4 人才能固定分組（目前 ${players.length} 人）`;
         } else {
-            hint.textContent = '固定後會隨機配成雙人隊伍，之後每次都照這個組合上場，網頁只負責排順序';
+            hint.textContent = '點選兩位球友自行配對成隊，鎖定後每次都照這個組合上場，網頁只負責排出場順序';
         }
     }
 
-    function lockTeams() {
+    function startPairing() {
         if (players.length < 4 || players.length % 2 !== 0) {
             alert('人數需為偶數且至少 4 人，才能固定分組喔！');
             return;
         }
+        pairingMode = true;
+        pairingPool = [...players];
+        pairingTeams = [];
+        pairingSelected = null;
+        document.getElementById('fixedTeamsControl').style.display = 'none';
+        document.getElementById('pairingBuilder').style.display = 'block';
+        renderPairingBuilder();
+    }
 
-        const shuffled = [...players].sort(() => 0.5 - Math.random());
-        teams = [];
-        for (let i = 0; i < shuffled.length; i += 2) {
-            teams.push({ id: i / 2, players: [shuffled[i], shuffled[i + 1]] });
+    function renderPairingBuilder() {
+        const formedDiv = document.getElementById('pairingFormed');
+        formedDiv.innerHTML = '';
+        pairingTeams.forEach((pair, idx) => {
+            formedDiv.innerHTML += `<div class="team-chip"><span class="team-chip-label"><span class="team-chip-index">隊 ${idx + 1}</span>${pair[0]} &amp; ${pair[1]}</span><button onclick="undoPair(${idx})">×</button></div>`;
+        });
+
+        const poolDiv = document.getElementById('pairingPool');
+        if (pairingPool.length === 0) {
+            poolDiv.innerHTML = '<p class="empty-hint">已全部配對完成，確認鎖定即可！</p>';
+        } else {
+            poolDiv.innerHTML = '';
+            pairingPool.forEach(p => {
+                const selectedClass = p === pairingSelected ? ' selected' : '';
+                poolDiv.innerHTML += `<button type="button" class="pairing-chip${selectedClass}" onclick="togglePairingSelect('${p}')">${p}</button>`;
+            });
         }
-        teamQueue = teams.map(t => t.id).sort(() => 0.5 - Math.random());
+
+        document.getElementById('btnConfirmPairing').disabled = pairingPool.length !== 0;
+    }
+
+    function togglePairingSelect(name) {
+        if (pairingSelected === name) {
+            pairingSelected = null;
+        } else if (pairingSelected === null) {
+            pairingSelected = name;
+        } else {
+            pairingTeams.push([pairingSelected, name]);
+            pairingPool = pairingPool.filter(p => p !== pairingSelected && p !== name);
+            pairingSelected = null;
+        }
+        renderPairingBuilder();
+    }
+
+    function undoPair(idx) {
+        const [a, b] = pairingTeams[idx];
+        pairingTeams.splice(idx, 1);
+        pairingPool.push(a, b);
+        renderPairingBuilder();
+    }
+
+    function cancelPairing() {
+        pairingMode = false;
+        pairingPool = [];
+        pairingTeams = [];
+        pairingSelected = null;
+        document.getElementById('pairingBuilder').style.display = 'none';
+        document.getElementById('fixedTeamsControl').style.display = 'block';
+    }
+
+    function confirmPairing() {
+        if (pairingPool.length !== 0) return;
+
+        teams = pairingTeams.map((pair, idx) => ({ id: idx, players: pair }));
+        teamSchedule = buildRoundRobinSchedule(teams);
+        teamScheduleIndex = -1;
         lastTeamsOnCourt = [];
         teamsFixed = true;
+        pairingMode = false;
+        pairingPool = [];
+        pairingTeams = [];
+        pairingSelected = null;
 
+        document.getElementById('pairingBuilder').style.display = 'none';
         document.getElementById('matchResult').style.display = 'none';
         saveToStorage();
         updatePlayerDOM();
+    }
+
+    // 循環賽（circle method）：讓每支隊伍都跟其他隊伍對戰到，而不是永遠只跟固定對手輪替
+    function buildRoundRobinSchedule(teamList) {
+        let ids = teamList.map(t => t.id).sort(() => 0.5 - Math.random());
+        if (ids.length % 2 !== 0) ids.push(null); // 隊伍數為奇數時補一個輪空位
+
+        const n = ids.length;
+        const half = n / 2;
+        let arr = [...ids];
+        const rounds = [];
+
+        for (let r = 0; r < n - 1; r++) {
+            const roundPairs = [];
+            for (let i = 0; i < half; i++) {
+                const a = arr[i];
+                const b = arr[n - 1 - i];
+                if (a !== null && b !== null) roundPairs.push([a, b]);
+            }
+            roundPairs.sort(() => 0.5 - Math.random());
+            rounds.push(roundPairs);
+
+            // 固定第一隊，其餘隊伍依序輪轉（標準循環賽排法）
+            const fixed = arr[0];
+            const rest = arr.slice(1);
+            rest.unshift(rest.pop());
+            arr = [fixed, ...rest];
+        }
+
+        rounds.sort(() => 0.5 - Math.random());
+        return rounds.flat();
     }
 
     function unlockTeams() {
@@ -549,7 +724,8 @@
     function resetTeamsState() {
         teamsFixed = false;
         teams = [];
-        teamQueue = [];
+        teamSchedule = [];
+        teamScheduleIndex = -1;
         lastTeamsOnCourt = [];
         document.getElementById('matchResult').style.display = 'none';
     }
@@ -625,52 +801,31 @@
             return;
         }
 
-        let nextTeamIds = [];
-
-        // 1. 優先從隊伍排隊隊列（休息最久的隊伍）抓隊伍
-        while (teamQueue.length > 0 && nextTeamIds.length < 2) {
-            nextTeamIds.push(teamQueue.shift());
+        // 依循環賽對戰表往下走一場；表跑完就重新洗牌產生下一輪對戰表，確保每支隊伍都會互相對決到
+        teamScheduleIndex++;
+        if (teamScheduleIndex >= teamSchedule.length) {
+            teamSchedule = buildRoundRobinSchedule(teams);
+            teamScheduleIndex = 0;
         }
 
-        // 2. 隊伍數只有 2～3 支時，場下的隊伍不夠，從上一場打完的隊伍裡隨機補
-        if (nextTeamIds.length < 2) {
-            let needed = 2 - nextTeamIds.length;
-            let availableToPool = lastTeamsOnCourt.filter(id => !nextTeamIds.includes(id));
-
-            if (availableToPool.length < needed) {
-                availableToPool = teams.map(t => t.id).filter(id => !nextTeamIds.includes(id));
-            }
-
-            let shuffledPool = availableToPool.sort(() => 0.5 - Math.random());
-            nextTeamIds = nextTeamIds.concat(shuffledPool.slice(0, needed));
-        }
-
-        // 3. 更新隊伍排隊隊列：上一場打完、這一場被換下來休息的隊伍，依序放回隊列末端
-        lastTeamsOnCourt.forEach(id => {
-            if (!nextTeamIds.includes(id) && !teamQueue.includes(id)) {
-                teamQueue.push(id);
-            }
-        });
-
-        // 4. 決定場上兩支隊伍的左右邊
-        let finalTwo = [...nextTeamIds].sort(() => 0.5 - Math.random());
+        const [idA, idB] = teamSchedule[teamScheduleIndex];
         const findTeam = id => teams.find(t => t.id === id);
+        const teamA = findTeam(idA);
+        const teamB = findTeam(idB);
 
-        let displayNames = finalTwo.map(id => {
-            const t = findTeam(id);
+        const displayNames = [teamA, teamB].map(t => {
             const label = `${t.players[0]} &amp; ${t.players[1]}`;
-            return lastTeamsOnCourt.includes(id) ? `${label} <span class="streak">連打</span>` : label;
+            return lastTeamsOnCourt.includes(t.id) ? `${label} <span class="streak">連打</span>` : label;
         });
 
-        // 紀錄這場上場的隊伍，留給下一場判斷
-        lastTeamsOnCourt = [...nextTeamIds];
+        // 紀錄這場上場的隊伍，留給下一場判斷是否連打
+        lastTeamsOnCourt = [idA, idB];
         saveToStorage();
 
-        // 5. 渲染到網頁畫面上
         document.getElementById('teamA').innerHTML = displayNames[0];
         document.getElementById('teamB').innerHTML = displayNames[1];
 
-        let restingTeams = teams.filter(t => !nextTeamIds.includes(t.id));
+        let restingTeams = teams.filter(t => t.id !== idA && t.id !== idB);
         const restingText = restingTeams.length > 0
             ? restingTeams.map(t => `${t.players[0]} & ${t.players[1]}`).join('、')
             : '無';
@@ -691,7 +846,9 @@
         if (confirm('確定要清空所有球友與對戰紀錄嗎？')) {
             localStorage.clear();
             players = []; queue = []; lastOnCourt = [];
-            teamsFixed = false; teams = []; teamQueue = []; lastTeamsOnCourt = [];
+            teamsFixed = false; teams = []; teamSchedule = []; teamScheduleIndex = -1; lastTeamsOnCourt = [];
+            pairingMode = false; pairingPool = []; pairingTeams = []; pairingSelected = null;
+            document.getElementById('pairingBuilder').style.display = 'none';
             updatePlayerDOM();
             document.getElementById('matchResult').style.display = 'none';
         }
