@@ -158,16 +158,7 @@
         font-size: 14px;
         font-weight: 700;
     }
-    .player-tag::before {
-        content: '';
-        width: 8px; height: 8px;
-        border-radius: 50%;
-        background: var(--optic-yellow);
-        border: 1px solid var(--optic-yellow-dark);
-        margin-right: 7px;
-        flex-shrink: 0;
-    }
-    .player-tag button {
+    .player-tag .btn-remove {
         background: rgba(255, 91, 84, 0.12);
         color: var(--paddle-coral-dark);
         width: 18px; height: 18px;
@@ -180,7 +171,35 @@
         justify-content: center;
         padding: 0;
     }
-    .player-tag button:hover { background: rgba(255, 91, 84, 0.25); }
+    .player-tag .btn-remove:hover { background: rgba(255, 91, 84, 0.25); }
+
+    /* ---- 性別：輸入框旁的切換鈕 + 名單上可點擊切換的標記 ---- */
+    .btn-gender {
+        padding: 0 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 800;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    .btn-gender.m, .gender-badge.m { background: rgba(20, 84, 143, 0.12); color: var(--court-blue); }
+    .btn-gender.f, .gender-badge.f { background: rgba(255, 91, 84, 0.14); color: var(--paddle-coral-dark); }
+    .gender-badge {
+        width: 20px; height: 20px;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1;
+        margin-right: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+        background: rgba(12, 34, 51, 0.08);
+        color: var(--ink-soft);
+    }
+    .gender-badge:hover { box-shadow: 0 0 0 2px rgba(12, 34, 51, 0.15); }
 
     .empty-hint {
         font-size: 13px;
@@ -202,6 +221,74 @@
         border: 1.5px solid rgba(20, 84, 143, 0.35) !important;
     }
     .btn-lock:hover:not(:disabled) { background: rgba(20, 84, 143, 0.08); }
+    .btn-draw {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 800;
+        background: var(--ink);
+        color: var(--optic-yellow);
+        margin-bottom: 8px;
+        transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-draw:hover:not(:disabled) { background: var(--court-blue-dark); transform: translateY(-1px); }
+
+    /* ---- 抽籤輪盤：每個人旁邊的字母快速跳動，同字母的一男一女同時停下 ---- */
+    #drawStage { margin-bottom: 18px; }
+    .draw-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .draw-col-title { font-size: 13px; font-weight: 800; margin: 0 0 6px; }
+    .draw-col-title.m { color: var(--court-blue); }
+    .draw-col-title.f { color: var(--paddle-coral-dark); }
+    .draw-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        background: var(--paper);
+        border: 1.5px solid #E1E7EA;
+        border-radius: 10px;
+        padding: 6px 6px 6px 10px;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        min-width: 0;
+    }
+    .draw-row .draw-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .draw-letter {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 20px;
+        line-height: 1;
+        width: 28px; height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: rgba(12, 34, 51, 0.08);
+        color: var(--ink-soft);
+    }
+    .draw-letter.settled {
+        background: var(--optic-yellow);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1.5px var(--optic-yellow-dark);
+        animation: letter-pop 0.25s ease;
+    }
+    @keyframes letter-pop { from { transform: scale(1.35); } to { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .draw-letter.settled { animation: none; } }
+    .team-actions { display: flex; gap: 8px; }
+    .team-actions .btn-unlock { flex: 1; }
+    .btn-redraw {
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        background: var(--ink);
+        color: var(--optic-yellow);
+        margin-top: 2px;
+        white-space: nowrap;
+    }
+    .btn-redraw:hover { background: var(--court-blue-dark); }
     .lock-hint {
         font-size: 12px;
         color: var(--ink-soft);
@@ -442,6 +529,7 @@
 
         <div class="input-group">
             <input type="text" id="playerName" placeholder="輸入球友名字..." onkeydown="if(event.key==='Enter') addPlayer()">
+            <button class="btn-gender m" id="btnNewGender" onclick="toggleNewGender()" title="新球友的性別，點擊切換">♂ 男</button>
             <button class="btn-add" onclick="addPlayer()">加入</button>
         </div>
 
@@ -449,6 +537,7 @@
         <div id="playerList"></div>
 
         <div id="fixedTeamsControl">
+            <button class="btn-draw" id="btnDrawTeams" onclick="drawTeams()">🎰 男女抽籤分隊</button>
             <button class="btn-lock" id="btnLockTeams" onclick="startPairing()">✏️ 自訂固定分組（點選配對）</button>
             <p class="lock-hint" id="lockHint"></p>
         </div>
@@ -466,7 +555,18 @@
         <div id="fixedTeamsDisplay" style="display:none;">
             <p class="eyebrow">固定隊伍 <span class="count" id="teamCount">00</span></p>
             <div id="teamsList"></div>
-            <button class="btn-unlock" onclick="unlockTeams()">解除固定分組，改回個人輪替</button>
+            <div class="team-actions">
+                <button class="btn-unlock" onclick="unlockTeams()">解除固定分組，改回個人輪替</button>
+                <button class="btn-redraw" id="btnRedraw" onclick="drawTeams()">🎲 重新抽籤</button>
+            </div>
+        </div>
+
+        <div id="drawStage" style="display:none;">
+            <p class="eyebrow">🎰 抽籤中… 同字母的人組成一隊</p>
+            <div class="draw-columns">
+                <div><p class="draw-col-title m">♂ 男生</p><div id="drawMen"></div></div>
+                <div><p class="draw-col-title f">♀ 女生</p><div id="drawWomen"></div></div>
+            </div>
         </div>
 
         <button class="btn-next" onclick="generateNextMatch()">🎾 發球！排定下一場</button>
@@ -499,6 +599,8 @@
     let players = JSON.parse(localStorage.getItem('pb_players')) || [];
     let queue = JSON.parse(localStorage.getItem('pb_queue')) || [];
     let lastOnCourt = JSON.parse(localStorage.getItem('pb_lastOnCourt')) || [];
+    let genders = JSON.parse(localStorage.getItem('pb_genders')) || {}; // {name: 'M' | 'F'}，沒設定的人抽籤時可補任一邊
+    let newGender = 'M'; // 輸入框旁邊選的性別，套用到下一個加入的球友
 
     // 固定分組模式：把球友兩兩配成固定隊伍後，只用網頁排「隊伍」上場順序
     let teamsFixed = JSON.parse(localStorage.getItem('pb_teamsFixed')) || false;
@@ -514,6 +616,9 @@
     let pairingTeams = [];
     let pairingSelected = null;
 
+    // 抽籤動畫進行中的計時器（名單異動時要能中止）
+    let drawTimer = null;
+
     // 初始化網頁畫面
     updatePlayerDOM();
 
@@ -521,6 +626,7 @@
         localStorage.setItem('pb_players', JSON.stringify(players));
         localStorage.setItem('pb_queue', JSON.stringify(queue));
         localStorage.setItem('pb_lastOnCourt', JSON.stringify(lastOnCourt));
+        localStorage.setItem('pb_genders', JSON.stringify(genders));
         localStorage.setItem('pb_teamsFixed', JSON.stringify(teamsFixed));
         localStorage.setItem('pb_teams', JSON.stringify(teams));
         localStorage.setItem('pb_teamSchedule', JSON.stringify(teamSchedule));
@@ -536,9 +642,11 @@
 
         if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
         if (pairingMode) { cancelPairing(); alert('球友名單異動，已取消目前的配對操作。'); }
+        cancelDraw();
 
         players.push(name);
         queue.push(name); // 新加入的人先放到排隊末端
+        genders[name] = newGender;
         input.value = '';
         saveToStorage();
         updatePlayerDOM();
@@ -547,8 +655,10 @@
     function removePlayer(name) {
         if (teamsFixed) { resetTeamsState(); alert('球友名單異動，已自動解除固定分組。'); }
         if (pairingMode) { cancelPairing(); alert('球友名單異動，已取消目前的配對操作。'); }
+        cancelDraw();
 
         players = players.filter(p => p !== name);
+        delete genders[name];
         queue = queue.filter(p => p !== name);
         lastOnCourt = lastOnCourt.filter(p => p !== name);
         saveToStorage();
@@ -563,15 +673,38 @@
         } else {
             listDiv.innerHTML = '';
             players.forEach(p => {
-                listDiv.innerHTML += `<span class="player-tag">${p}<button onclick="removePlayer('${p}')">×</button></span>`;
+                const g = genders[p];
+                const badge = g === 'M' ? '♂' : g === 'F' ? '♀' : '?';
+                const cls = g === 'M' ? ' m' : g === 'F' ? ' f' : '';
+                listDiv.innerHTML += `<span class="player-tag"><button class="gender-badge${cls}" onclick="toggleGender('${p}')" title="點擊切換性別">${badge}</button>${p}<button class="btn-remove" onclick="removePlayer('${p}')">×</button></span>`;
             });
         }
         renderTeamsSection();
     }
 
+    function toggleNewGender() {
+        newGender = newGender === 'M' ? 'F' : 'M';
+        const btn = document.getElementById('btnNewGender');
+        btn.className = `btn-gender ${newGender === 'M' ? 'm' : 'f'}`;
+        btn.textContent = newGender === 'M' ? '♂ 男' : '♀ 女';
+    }
+
+    // 性別只影響下一次抽籤，已鎖定的隊伍不會被打散
+    function toggleGender(name) {
+        genders[name] = genders[name] === 'M' ? 'F' : 'M';
+        saveToStorage();
+        updatePlayerDOM();
+    }
+
+    function teamLabel(t, idx) {
+        return t.letter ? `${t.letter} 隊` : `隊 ${idx + 1}`;
+    }
+
     function renderTeamsSection() {
         const lockBox = document.getElementById('fixedTeamsControl');
         const displayBox = document.getElementById('fixedTeamsDisplay');
+
+        if (drawTimer) return; // 抽籤動畫期間畫面由 drawTeams 控制
 
         if (teamsFixed) {
             lockBox.style.display = 'none';
@@ -580,7 +713,7 @@
             const listDiv = document.getElementById('teamsList');
             listDiv.innerHTML = '';
             teams.forEach((t, idx) => {
-                listDiv.innerHTML += `<div class="team-chip"><span class="team-chip-label"><span class="team-chip-index">隊 ${idx + 1}</span>${t.players[0]} &amp; ${t.players[1]}</span></div>`;
+                listDiv.innerHTML += `<div class="team-chip"><span class="team-chip-label"><span class="team-chip-index">${teamLabel(t, idx)}</span>${t.players[0]} &amp; ${t.players[1]}</span></div>`;
             });
             return;
         }
@@ -591,12 +724,13 @@
         const hint = document.getElementById('lockHint');
         const eligible = players.length >= 4 && players.length % 2 === 0;
         btn.disabled = !eligible;
+        document.getElementById('btnDrawTeams').disabled = !eligible;
         if (players.length === 0) {
             hint.textContent = '';
         } else if (!eligible) {
-            hint.textContent = `人數需為偶數且至少 4 人才能固定分組（目前 ${players.length} 人）`;
+            hint.textContent = `人數需為偶數且至少 4 人才能分隊（目前 ${players.length} 人）`;
         } else {
-            hint.textContent = '點選兩位球友自行配對成隊，鎖定後每次都照這個組合上場，網頁只負責排出場順序';
+            hint.textContent = '抽籤：男生、女生各自隨機抽 A、B、C…，同字母的一男一女同隊；也可以點選自行配對。分好隊後依循環賽輪流上場，想換搭檔隨時重新抽籤';
         }
     }
 
@@ -667,20 +801,137 @@
     function confirmPairing() {
         if (pairingPool.length !== 0) return;
 
-        teams = pairingTeams.map((pair, idx) => ({ id: idx, players: pair }));
-        teamSchedule = buildRoundRobinSchedule(teams);
-        teamScheduleIndex = -1;
-        lastTeamsOnCourt = [];
-        teamsFixed = true;
+        const newTeams = pairingTeams.map((pair, idx) => ({ id: idx, players: pair }));
         pairingMode = false;
         pairingPool = [];
         pairingTeams = [];
         pairingSelected = null;
-
         document.getElementById('pairingBuilder').style.display = 'none';
+        lockTeams(newTeams);
+    }
+
+    // 鎖定隊伍並產生新的循環賽對戰表（自訂配對與抽籤共用）
+    function lockTeams(newTeams) {
+        teams = newTeams;
+        teamSchedule = buildRoundRobinSchedule(teams);
+        teamScheduleIndex = -1;
+        lastTeamsOnCourt = [];
+        teamsFixed = true;
+
         document.getElementById('matchResult').style.display = 'none';
         saveToStorage();
         updatePlayerDOM();
+    }
+
+    function shuffleArray(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function teamLetter(idx) {
+        return idx < 26 ? String.fromCharCode(65 + idx) : `Z${idx - 25}`;
+    }
+
+    // 男女抽籤：男生、女生各自隨機排序後依序拿到 A、B、C…，同字母的一男一女同隊。
+    // 沒設定性別的人補到人數較少的一邊；男女人數不等時，多出來的人兩兩組成同性別隊，字母接在混雙隊後面。
+    function drawLotteryTeams(playerList, genderMap) {
+        const men = shuffleArray(playerList.filter(p => genderMap[p] === 'M'));
+        const women = shuffleArray(playerList.filter(p => genderMap[p] === 'F'));
+        shuffleArray(playerList.filter(p => genderMap[p] !== 'M' && genderMap[p] !== 'F')).forEach(p => {
+            (men.length <= women.length ? men : women).push(p);
+        });
+        // 補位的人是 push 到最後面，再洗一次讓他們不會固定落在最後幾個字母
+        const menOrder = shuffleArray(men);
+        const womenOrder = shuffleArray(women);
+
+        const teamsOut = [];
+        const assignments = [];
+        const mixedCount = Math.min(menOrder.length, womenOrder.length);
+        for (let i = 0; i < mixedCount; i++) {
+            const letter = teamLetter(i);
+            teamsOut.push({ id: i, letter, players: [menOrder[i], womenOrder[i]] });
+            assignments.push({ name: menOrder[i], side: 'M', letter }, { name: womenOrder[i], side: 'F', letter });
+        }
+        const leftSide = menOrder.length > womenOrder.length ? 'M' : 'F';
+        const leftovers = (leftSide === 'M' ? menOrder : womenOrder).slice(mixedCount);
+        for (let i = 0; i + 1 < leftovers.length; i += 2) {
+            const idx = teamsOut.length;
+            const letter = teamLetter(idx);
+            teamsOut.push({ id: idx, letter, players: [leftovers[i], leftovers[i + 1]] });
+            assignments.push({ name: leftovers[i], side: leftSide, letter }, { name: leftovers[i + 1], side: leftSide, letter });
+        }
+        return { teams: teamsOut, assignments };
+    }
+
+    // 抽籤 + 輪盤動畫：字母快速跳動，再依 A、B、C… 的順序讓同隊的人一起停下來
+    function drawTeams() {
+        if (drawTimer) return;
+        if (players.length < 4 || players.length % 2 !== 0) {
+            alert('人數需為偶數且至少 4 人，才能抽籤分隊喔！');
+            return;
+        }
+
+        const { teams: drawn, assignments } = drawLotteryTeams(players, genders);
+        const letters = drawn.map(t => t.letter);
+
+        const rowHtml = (a, i) => `<div class="draw-row"><span class="draw-name">${a.name}</span><span class="draw-letter" id="drawLetter${i}">?</span></div>`;
+        const indexed = assignments.map((a, i) => ({ ...a, i }));
+        document.getElementById('drawMen').innerHTML = indexed.filter(a => a.side === 'M').map(a => rowHtml(a, a.i)).join('');
+        document.getElementById('drawWomen').innerHTML = indexed.filter(a => a.side === 'F').map(a => rowHtml(a, a.i)).join('');
+        document.getElementById('fixedTeamsControl').style.display = 'none';
+        document.getElementById('fixedTeamsDisplay').style.display = 'none';
+        document.getElementById('matchResult').style.display = 'none';
+        document.getElementById('drawStage').style.display = 'block';
+
+        const finish = () => {
+            drawTimer = null;
+            document.getElementById('drawStage').style.display = 'none';
+            lockTeams(drawn);
+        };
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            assignments.forEach((a, i) => {
+                const el = document.getElementById(`drawLetter${i}`);
+                el.textContent = a.letter;
+                el.classList.add('settled');
+            });
+            drawTimer = setTimeout(finish, 900);
+            return;
+        }
+
+        const settled = new Set();
+        const startedAt = Date.now();
+        const SPIN_MS = 700, STEP_MS = 260;
+        const tick = () => {
+            const elapsed = Date.now() - startedAt;
+            assignments.forEach((a, i) => {
+                const el = document.getElementById(`drawLetter${i}`);
+                if (settled.has(i)) return;
+                const teamIdx = letters.indexOf(a.letter);
+                if (elapsed >= SPIN_MS + teamIdx * STEP_MS) {
+                    settled.add(i);
+                    el.textContent = a.letter;
+                    el.classList.add('settled');
+                } else {
+                    el.textContent = letters[Math.floor(Math.random() * letters.length)];
+                }
+            });
+            drawTimer = settled.size === assignments.length
+                ? setTimeout(finish, 900)
+                : setTimeout(tick, 70);
+        };
+        tick();
+    }
+
+    function cancelDraw() {
+        if (!drawTimer) return;
+        clearTimeout(drawTimer);
+        drawTimer = null;
+        document.getElementById('drawStage').style.display = 'none';
     }
 
     // 循環賽（circle method）：讓每支隊伍都跟其他隊伍對戰到，而不是永遠只跟固定對手輪替
@@ -731,6 +982,8 @@
     }
 
     function generateNextMatch() {
+        if (drawTimer) return; // 抽籤還沒結束，先別排場
+
         if (teamsFixed) {
             generateNextTeamMatch();
             return;
@@ -814,7 +1067,7 @@
         const teamB = findTeam(idB);
 
         const displayNames = [teamA, teamB].map(t => {
-            const label = `${t.players[0]} &amp; ${t.players[1]}`;
+            const label = `${t.letter ? `${t.letter} 隊 · ` : ''}${t.players[0]} &amp; ${t.players[1]}`;
             return lastTeamsOnCourt.includes(t.id) ? `${label} <span class="streak">連打</span>` : label;
         });
 
@@ -827,7 +1080,7 @@
 
         let restingTeams = teams.filter(t => t.id !== idA && t.id !== idB);
         const restingText = restingTeams.length > 0
-            ? restingTeams.map(t => `${t.players[0]} & ${t.players[1]}`).join('、')
+            ? restingTeams.map(t => `${t.letter ? `${t.letter} 隊 ` : ''}${t.players[0]} & ${t.players[1]}`).join('、')
             : '無';
         document.getElementById('restingPlayers').innerText = `☕ 本場休息：${restingText}`;
         document.getElementById('matchResult').style.display = 'block';
@@ -844,8 +1097,9 @@
 
     function clearAll() {
         if (confirm('確定要清空所有球友與對戰紀錄嗎？')) {
+            cancelDraw();
             localStorage.clear();
-            players = []; queue = []; lastOnCourt = [];
+            players = []; queue = []; lastOnCourt = []; genders = {};
             teamsFixed = false; teams = []; teamSchedule = []; teamScheduleIndex = -1; lastTeamsOnCourt = [];
             pairingMode = false; pairingPool = []; pairingTeams = []; pairingSelected = null;
             document.getElementById('pairingBuilder').style.display = 'none';
